@@ -108,9 +108,23 @@ internal sealed class DataFactoryWriter
             code.AppendLine(CommonSyntax.GeneratedCodeAttribute)
                 .AppendLine(
                     $"private static {createdTypeName} {factoryMethodName}<{typeParameterString}>(global::LightFixture.DataProvider provider)")
-                .OpenBlock()
-                .Append($"var o = new {createdTypeName}(");
-            
+                .OpenBlock();
+
+            var initProperties = propertiesToSet.Where(RequiresObjectInitializer).ToList();
+            var mutableProperties = propertiesToSet.Where(p => !RequiresObjectInitializer(p)).ToList();
+
+            var initVariableNames = new Dictionary<IPropertySymbol, string>(SymbolEqualityComparer.Default);
+            foreach (var property in initProperties)
+            {
+                var variableName = $"o{count}";
+                code.Append($"var {variableName} = provider.Resolve<{GetFullTypeName(property.Type)}>(")
+                    .AppendLine($"new (typeof({GetFullTypeName(property.Type)}),\"{property.Name}\"));");
+                initVariableNames[property] = variableName;
+                count++;
+            }
+
+            code.Append($"var o = new {createdTypeName}(");
+
             for (var i = 0; i < constructorParameters.Length; i++)
             {
                 var parameter = constructorParameters[i];
@@ -126,9 +140,26 @@ internal sealed class DataFactoryWriter
                 }
             }
 
-            code.AppendLine(");");
+            code.Append(")");
 
-            foreach (var property in propertiesToSet)
+            if (initProperties.Count > 0)
+            {
+                code.AppendLine()
+                    .OpenBlock();
+                foreach (var property in initProperties)
+                {
+                    var variableName = initVariableNames[property];
+                    code.AppendLine($"{property.Name} = {variableName}.IsResolved ? {variableName}.Value : default!,");
+                }
+
+                code.CloseBlock("};");
+            }
+            else
+            {
+                code.AppendLine(";");
+            }
+
+            foreach (var property in mutableProperties)
             {
                 code.Append($"var o{count} = provider.Resolve<{GetFullTypeName(property.Type)}>(")
                     .AppendLine($"new (typeof({GetFullTypeName(property.Type)}),\"{property.Name}\"));")
@@ -224,8 +255,28 @@ internal sealed class DataFactoryWriter
             code.AppendLine(CommonSyntax.GeneratedCodeAttribute)
                 .AppendLine(
                     $"private {createdTypeName} {factoryMethodName}(global::LightFixture.DataProvider provider)")
-                .OpenBlock()
-                .Append($"var o = new {createdTypeName}(");
+                .OpenBlock();
+
+            var count = 0;
+            var propertiesToSet = GetPropertiesToSet(
+                factoryDefinition,
+                constructorParameterNames,
+                type);
+
+            var initProperties = propertiesToSet.Where(RequiresObjectInitializer).ToList();
+            var mutableProperties = propertiesToSet.Where(p => !RequiresObjectInitializer(p)).ToList();
+
+            var initVariableNames = new Dictionary<IPropertySymbol, string>(SymbolEqualityComparer.Default);
+            foreach (var property in initProperties)
+            {
+                var variableName = $"o{count}";
+                code.Append($"var {variableName} = provider.Resolve<{GetFullTypeName(property.Type)}>(")
+                    .AppendLine($"new (typeof({GetFullTypeName(property.Type)}),\"{property.Name}\"));");
+                initVariableNames[property] = variableName;
+                count++;
+            }
+
+            code.Append($"var o = new {createdTypeName}(");
 
             for (var i = 0; i < constructorParameters.Length; i++)
             {
@@ -242,15 +293,26 @@ internal sealed class DataFactoryWriter
                 }
             }
 
-            code.AppendLine(");");
+            code.Append(")");
 
-            var count = 0;
-            var propertiesToSet = GetPropertiesToSet(
-                factoryDefinition,
-                constructorParameterNames,
-                type);
+            if (initProperties.Count > 0)
+            {
+                code.AppendLine()
+                    .OpenBlock();
+                foreach (var property in initProperties)
+                {
+                    var variableName = initVariableNames[property];
+                    code.AppendLine($"{property.Name} = {variableName}.IsResolved ? {variableName}.Value : default!,");
+                }
 
-            foreach (var property in propertiesToSet)
+                code.CloseBlock("};");
+            }
+            else
+            {
+                code.AppendLine(";");
+            }
+
+            foreach (var property in mutableProperties)
             {
                 code.Append($"var o{count} = provider.Resolve<{GetFullTypeName(property.Type)}>(")
                     .AppendLine($"new (typeof({GetFullTypeName(property.Type)}),\"{property.Name}\"));")
@@ -302,6 +364,9 @@ internal sealed class DataFactoryWriter
             currentType = currentType.BaseType;
         }
     }
+
+    private static bool RequiresObjectInitializer(IPropertySymbol property) =>
+        property.IsRequired || property.SetMethod is { IsInitOnly: true };
 
     private static string GetFullTypeName(ITypeSymbol type) => type switch
     {
