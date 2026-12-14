@@ -36,11 +36,12 @@ internal sealed class EnumProvider : IDataProviderCustomization
     private sealed class TypedEnumProvider<T> : IEnumProvider where T : struct, Enum
     {
         private readonly T[] _values = Enum.GetValues<T>();
-        private long _iteration;
+        private long _iteration = -1;
         
         public object Get()
         {
-            return _values[_iteration++ % _values.Length];
+            var value = Interlocked.Increment(ref _iteration);
+            return _values[value % _values.Length];
         }
     }
 }
