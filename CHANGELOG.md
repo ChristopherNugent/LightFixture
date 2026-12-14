@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fixed a thread safety issues causing duplicate sequential value from the default enum provider.
 - The default dictionary provider now uses `TryAdd` to avoid throwing when its key provider returns duplicates.
+- 
 
 ## [0.5.1]
 ### Added

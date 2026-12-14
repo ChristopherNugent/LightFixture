@@ -6,6 +6,9 @@ internal sealed class BooleanProvider : IDataProviderCustomization
     
     public void Apply(DataProviderBuilder builder)
     {
-        builder.Register<bool>((_, _) => _random.Next() % 2 is 0);
+        lock (_random)
+        {
+            builder.Register<bool>((_, _) => _random.Next() % 2 is 0);
+        }
     }
 }

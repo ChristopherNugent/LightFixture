@@ -9,17 +9,25 @@ internal sealed class DateTimeProvider : IDataProviderCustomization
     {
         builder.Register<DateTime>((_, _) =>
         {
-            var range = _random.NextDouble() * 2 - 1;
+            var range = Next() * 2 - 1;
             var ticksToModify = TicksInYear * range;
             return DateTime.UtcNow.AddTicks((long)ticksToModify);
         });
         builder.Register<DateTimeOffset>((_, _) =>
         {
-            var range = _random.NextDouble() * 2 - 1;
+            var range = Next() * 2 - 1;
             var ticksToModify = TicksInYear * range;
             return DateTimeOffset.UtcNow.AddTicks((long)ticksToModify);
         });
         builder.Register<DateOnly>((p, _) => DateOnly.FromDateTime(p.Resolve<DateTime>()));
         builder.Register<TimeOnly>((p, _) => TimeOnly.FromDateTime(p.Resolve<DateTime>()));
+    }
+
+    private double Next()
+    {
+        lock (_random)
+        {
+            return _random.NextDouble();
+        }
     }
 }
