@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## [0.5.2] - 2026-12-13
+### Fixed
+- Fixed a thread safety issues causing duplicate sequential value from the default enum provider.
+- The default dictionary provider now uses `TryAdd` to avoid throwing when its key provider returns duplicates.
+
+## [0.5.1]
+### Added
+- Enabled .NET 10 targets.
+
 ## [0.5.0] - 2026-06-15
 ### Added
 - Added `DataFactoryObsoleteHandlingAttribute` to deal with common patterns working with obsolete properties.

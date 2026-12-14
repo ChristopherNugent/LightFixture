@@ -50,7 +50,7 @@ internal sealed class DictionaryProvider : IDataProviderCustomization
                 var value = provider.Resolve<TValue>(request);
                 if (key.IsResolved && value.IsResolved)
                 {
-                    dict.Add(key, value);
+                    dict.TryAdd(key, value);
                 }
             }
 

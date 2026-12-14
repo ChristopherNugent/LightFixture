@@ -27,6 +27,18 @@ public sealed partial class CollectionResolutionTests
             c => c.Array.ShouldNotBeEmpty(),
             c => c.Array2.ShouldNotBeEmpty());
     }
+
+    [Fact]
+    public void DictionaryShouldAvoidDuplicateKeys()
+    {
+        var provider = new DataProviderBuilder()
+            .Register<string>((_, _) => "cheese", overrideExisting: true)
+            .Customize(this)
+            .Build();
+        
+       provider.Resolve<Dictionary<string, int>>().Value.Keys.ShouldBe(["cheese"]);
+       provider.Resolve<Dictionary<int, int>>().Value.Count().ShouldBe(3);
+    }
     
     private sealed class Collections
     {
